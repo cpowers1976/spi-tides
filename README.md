@@ -14,3 +14,12 @@ Cloudflare Pages settings: build command empty, build output directory `web`.
 GitHub Actions (`.github/workflows/android.yml`) copies `web/` into the app and builds
 `app-debug.apk` on every push to `main` and on pull requests. Download it from the
 workflow run's **Artifacts** section.
+
+## Windows screen saver
+
+`windows/` is a small Windows screen saver (`SPI Tides.scr`, .NET Framework 4.8 + WebView2,
+one file) that shows the live app full screen. Its settings pick the location and whether it
+shows on every monitor; the app's own gear Settings are shared with it.
+`.github/workflows/windows.yml` builds it, runs a quick smoke test with screenshots, and on
+`main` uploads `SPI-Tides-Screensaver.zip` to the `windows-screensaver` release.
+Install steps are in `windows/INSTALL.txt`.

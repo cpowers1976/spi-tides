@@ -77,3 +77,17 @@ jobs:
               --notes "Download SPI-Tides-Screensaver.zip, unzip it, right-click 'SPI Tides.scr' and choose Install. See INSTALL.txt inside."
           }
           gh release upload windows-screensaver out/SPI-Tides-Screensaver.zip --clobber
+
+      # Pull requests: a test download (and the smoke-test screenshots) before merging.
+      - name: Publish preview release
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-screensaver-preview 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-screensaver-preview --prerelease --latest=false --title "SPI Tides screen saver (test build)" `
+              --notes "Test build from an open pull request. The finished one is under the windows-screensaver release."
+          }
+          gh release upload windows-screensaver-preview out/SPI-Tides-Screensaver.zip (Get-ChildItem out/shots/*.png) --clobber

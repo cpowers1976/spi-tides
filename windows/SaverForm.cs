@@ -132,7 +132,10 @@ namespace SPITidesSaver
             };
             if (!interactive)
             {
+                // Hide the cursor, and skip the app's first-run "Tap here to switch location" tip.
                 await cw.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "try{const k='spi-tides',s=JSON.parse(localStorage.getItem(k)||'{}');" +
+                    "if(!s.hintSeen){s.hintSeen=true;localStorage.setItem(k,JSON.stringify(s))}}catch(e){}" +
                     "addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');" +
                     "s.textContent='*{cursor:none!important}';document.head.appendChild(s)});");
                 // Pick up new versions of the app now and then.

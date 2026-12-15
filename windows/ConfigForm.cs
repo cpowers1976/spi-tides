@@ -54,7 +54,9 @@ namespace SPITidesSaver
             open.Click += (s, e) =>
             {
                 Save();
-                try { Process.Start(Application.ExecutablePath, "/w"); } catch (Exception ex) { MessageBox.Show(ex.Message); }
+                // UseShellExecute = false matters: the shell's "open" for a .scr file is "%1" /S,
+                // which would ignore /w and start the full screen saver instead.
+                try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "/w") { UseShellExecute = false }); } catch (Exception ex) { MessageBox.Show(ex.Message); }
             };
             stack.Controls.Add(open);
 

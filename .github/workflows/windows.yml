@@ -52,6 +52,13 @@ jobs:
           Start-Sleep 25; Shot "2-screensaver"
           if ($p.HasExited) { Write-Error "Screen saver exited by itself (code $($p.ExitCode))" }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          # "Open the app..." window must stay open while the mouse moves.
+          $p = Start-Process -FilePath $scr -ArgumentList "/w" -PassThru
+          Start-Sleep 15
+          for ($i = 0; $i -lt 20; $i++) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point (200 + $i * 30), (300 + $i * 10); Start-Sleep -Milliseconds 100 }
+          Start-Sleep 2; Shot "3-open-the-app"
+          if ($p.HasExited) { Write-Error "App window closed when the mouse moved" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-ChildItem "$env:LOCALAPPDATA\SPITidesSaver" -Recurse -Depth 2 | Select-Object -First 20 FullName
 
       - uses: actions/upload-artifact@v4

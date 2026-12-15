@@ -1,0 +1,100 @@
+name: Build Windows screen saver
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build
+        working-directory: windows
+        run: dotnet build -c Release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/pkg | Out-Null
+          Copy-Item windows/bin/Release/net48/SPITidesSaver.exe "out/pkg/SPI Tides.scr"
+          Copy-Item windows/INSTALL.txt out/pkg/INSTALL.txt
+          Compress-Archive -Path out/pkg/* -DestinationPath out/SPI-Tides-Screensaver.zip -Force
+
+      - name: Smoke test (run it and take screenshots)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("out/shots/$name.png")
+            $g.Dispose(); $bmp.Dispose()
+          }
+          $scr = Resolve-Path "windows/bin/Release/net48/SPITidesSaver.exe"
+          $p = Start-Process -FilePath $scr -ArgumentList "/c" -PassThru
+          Start-Sleep 5; Shot "1-settings"; Stop-Process -Id $p.Id -Force
+          $p = Start-Process -FilePath $scr -ArgumentList "/s" -PassThru
+          Start-Sleep 25; Shot "2-screensaver"
+          if ($p.HasExited) { Write-Error "Screen saver exited by itself (code $($p.ExitCode))" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          # "Open the app..." window must stay open while the mouse moves.
+          $p = Start-Process -FilePath $scr -ArgumentList "/w" -PassThru
+          Start-Sleep 15
+          for ($i = 0; $i -lt 20; $i++) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point (200 + $i * 30), (300 + $i * 10); Start-Sleep -Milliseconds 100 }
+          Start-Sleep 2; Shot "3-open-the-app"
+          if ($p.HasExited) { Write-Error "App window closed when the mouse moved" }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:LOCALAPPDATA\SPITidesSaver" -Recurse -Depth 2 | Select-Object -First 20 FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spi-tides-screensaver
+          path: out/SPI-Tides-Screensaver.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: out/shots
+
+      # Keep a permanent download link: github.com/cpowers1976/spi-tides/releases/tag/windows-screensaver
+      - name: Publish release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-screensaver 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-screensaver --title "SPI Tides Windows screen saver" --latest=false `
+              --notes "Download SPI-Tides-Screensaver.zip, unzip it, right-click 'SPI Tides.scr' and choose Install. See INSTALL.txt inside."
+          }
+          gh release upload windows-screensaver out/SPI-Tides-Screensaver.zip --clobber
+
+      # Pull requests: a test download (and the smoke-test screenshots) before merging.
+      - name: Publish preview release
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-screensaver-preview 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create windows-screensaver-preview --prerelease --latest=false --title "SPI Tides screen saver (test build)" `
+              --notes "Test build from an open pull request. The finished one is under the windows-screensaver release."
+          }
+          gh release upload windows-screensaver-preview out/SPI-Tides-Screensaver.zip (Get-ChildItem out/shots/*.png) --clobber

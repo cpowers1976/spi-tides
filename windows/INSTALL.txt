@@ -1,0 +1,26 @@
+SPI Tides screen saver for Windows 10 / 11
+==========================================
+
+Install
+1. Unzip this folder (right-click the .zip > Extract All).
+2. Move "SPI Tides.scr" somewhere it can stay, for example your Documents folder.
+   (Windows remembers where it is; if you move or delete it later, the screen saver stops.)
+3. Right-click "SPI Tides.scr" and choose "Install".
+   If Windows says "Windows protected your PC", click "More info" then "Run anyway".
+   (The file isn't signed with a paid certificate, so Windows doesn't know it yet.)
+4. The Screen Saver Settings window opens with SPI Tides picked. Set "Wait" to how many
+   minutes you want, then click OK.
+
+Settings
+- In Screen Saver Settings, click "Settings..." to pick South Padre Island or Big Spirit Lake,
+  and whether it shows on every monitor.
+- "Open the app..." in that window opens the full app so you can use its gear Settings
+  (animations, light mode, text size, timers...). The screen saver uses those same settings.
+
+Good to know
+- It shows the live app from tides.kiteboardokoboji.com, so it always has the newest version
+  and needs the internet. Without internet it says so and tries again every minute.
+- Any key, click or real mouse movement closes it.
+- It needs the Microsoft Edge WebView2 Runtime, which comes with Windows 11 and recent Windows 10.
+- To remove it: pick a different screen saver (or None) in Screen Saver Settings and delete
+  the .scr file. Its data lives in %LOCALAPPDATA%\SPITidesSaver and can be deleted too.
